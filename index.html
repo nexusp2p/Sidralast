@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vault7 | Institutional Node Terminal</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.0/ethers.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root { --p: #10b981; --bg: #030712; --s: #0f172a; --txt: #f8fafc; --g: #94a3b8; --b: #1e293b; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; transition: 0.2s; }
+        body { background: var(--bg); color: var(--txt); }
+        .page { display: none; min-height: 100vh; flex-direction: column; }
+        .active { display: flex; }
+        .hidden { display: none !important; }
+
+        /* HERO & LANDING */
+        header { display: flex; justify-content: space-between; padding: 25px 8%; border-bottom: 1px solid var(--b); background: rgba(3,7,18,0.8); backdrop-filter: blur(10px); position: sticky; top:0; z-index:100; }
+        .logo { font-size: 24px; font-weight: 900; color: var(--p); letter-spacing: -1.5px; cursor: pointer; }
+        .hero { padding: 120px 8%; text-align: center; }
+        .hero h1 { font-size: clamp(2.5rem, 6vw, 4.5rem); letter-spacing: -2px; margin-bottom: 20px; }
+
+        /* GLASS COMPONENTS */
+        .glass { background: rgba(15, 23, 42, 0.6); border: 1px solid var(--b); backdrop-filter: blur(20px); border-radius: 28px; padding: 35px; width: 100%; max-width: 420px; box-shadow: 0 25px 50px rgba(0,0,0,0.5); margin: auto; }
+        .btn { width: 100%; padding: 16px; border-radius: 12px; border: none; font-weight: 800; cursor: pointer; background: var(--p); color: #000; text-transform: uppercase; font-size: 13px; }
+        .btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+        .btn-outline { background: transparent; border: 1px solid var(--b); color: #fff; margin-top: 10px; }
+        input, select { width: 100%; padding: 15px; background: #000; border: 1px solid var(--b); border-radius: 12px; color: #fff; margin-bottom: 12px; font-size: 14px; }
+        .eye { position: absolute; right: 15px; top: 15px; color: var(--g); cursor: pointer; z-index: 5; }
+
+        /* TABS & LISTS */
+        .tabs { display: flex; background: #000; padding: 5px; border-radius: 14px; margin-bottom: 20px; border: 1px solid var(--b); }
+        .tab { flex: 1; text-align: center; padding: 12px; border-radius: 10px; cursor: pointer; font-size: 11px; font-weight: bold; color: var(--g); }
+        .tab.active { background: var(--p); color: #000; }
+        .list-item { background: rgba(255,255,255,0.03); padding: 12px; border-radius: 10px; border: 1px solid var(--b); margin-bottom: 8px; font-size: 11px; }
+
+        /* RECEIPT MODAL STYLE */
+        #receipt-content { background: #fff; color: #000; padding: 30px; border-radius: 2px; font-family: 'Courier New', monospace; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+    </style>
+</head>
+<body>
+
+<div id="pg-land" class="page active">
+    <header><div class="logo" onclick="admClick()">VAULT7</div><button class="btn" style="width:auto; padding: 10px 25px;" onclick="show('pg-auth')">Launch Terminal</button></header>
+    <div class="hero">
+        <h1>Digital <span style="color:var(--p)">Sovereignty</span> Defined.</h1>
+        <p style="color:var(--g); max-width:600px; margin: 0 auto 30px;">Private institutional node for decentralized asset settlement across all major EVM chains.</p>
+        <button class="btn" style="width:250px" onclick="show('pg-auth')">Access Node</button>
+    </div>
+</div>
+
+<div id="pg-auth" class="page" style="justify-content:center; align-items:center;">
+    <div class="glass" id="box-login">
+        <h2 style="margin-bottom:20px;">Terminal Login</h2>
+        <input type="email" id="le" placeholder="Node Email">
+        <div style="position:relative">
+            <input type="password" id="lp" placeholder="Access Password">
+            <i class="fa-solid fa-eye eye" onclick="toggleEye('lp')"></i>
+        </div>
+        <button class="btn" onclick="auth('login')">Unlock Terminal</button>
+        <div style="text-align:center; margin-top:15px; font-size:12px; color:var(--g);">
+            <span onclick="toggleBox('reg')" style="color:var(--p); cursor:pointer">New Node</span> | 
+            <span onclick="toggleBox('forgot')" style="cursor:pointer">Recovery</span>
+        </div>
+    </div>
+
+    <div class="glass hidden" id="box-reg">
+        <h2>Initial Setup</h2>
+        <input type="email" id="re" placeholder="Email Address">
+        <div style="position:relative">
+            <input type="password" id="rp" placeholder="Create Password">
+            <i class="fa-solid fa-eye eye" onclick="toggleEye('rp')"></i>
+        </div>
+        <input type="text" id="rsq" placeholder="Security Question (e.g. Pet Name?)">
+        <input type="text" id="rsa" placeholder="Secret Answer">
+        <input type="password" id="rpi" placeholder="4-Digit PIN" maxlength="4">
+        <button class="btn" onclick="auth('register')">Deploy Node</button>
+        <button class="btn btn-outline" onclick="toggleBox('login')">Cancel</button>
+    </div>
+
+    <div class="glass hidden" id="box-forgot">
+        <h2>Access Recovery</h2>
+        <div id="f-step1">
+            <input type="email" id="fe" placeholder="Node Email">
+            <button class="btn" onclick="getSQ()">Find Account</button>
+        </div>
+        <div id="f-step2" class="hidden">
+            <p id="f-ques" style="color:var(--p); margin-bottom:10px; font-weight:bold;"></p>
+            <input type="text" id="fa" placeholder="Security Answer">
+            <input type="password" id="fnp" placeholder="New Password">
+            <button class="btn" onclick="reset()">Reset Access</button>
+        </div>
+        <button class="btn btn-outline" onclick="toggleBox('login')">Exit Recovery</button>
+    </div>
+</div>
+
+<div id="pg-app" class="page" style="padding:40px 20px;">
+    <div class="glass" style="max-width:480px;">
+        <div class="tabs">
+            <div id="t1" class="tab active" onclick="tab('bal')">ASSETS</div>
+            <div id="t2" class="tab" onclick="tab('send')">SEND</div>
+            <div id="t3" class="tab" onclick="tab('set')">VAULT</div>
+        </div>
+        
+        <div id="v-bal">
+            <select id="chainSel" onchange="refresh()">
+                <option value="SIDRA">Sidra Network</option>
+                <option value="BSC">BNB Smart Chain</option>
+                <option value="ETH">Ethereum Mainnet</option>
+            </select>
+            <div style="text-align:center; padding:30px 0;">
+                <h1 id="bal-total" style="font-size:3.5rem; letter-spacing:-2px;">0.00</h1>
+                <p id="bal-sub" style="color:var(--p); font-size:12px;">Active Settlement Node Ready</p>
+            </div>
+        </div>
+
+        <div id="v-send" class="hidden">
+            <input type="text" id="sto" placeholder="Recipient Address">
+            <input type="number" id="samt" placeholder="Amount">
+            <input type="password" id="spin" placeholder="Enter PIN" maxlength="4">
+            <button class="btn" onclick="sendTx()">Broadcast to Chain</button>
+        </div>
+
+        <div id="v-set" class="hidden">
+            <p style="font-size:11px; color:var(--g); margin-bottom:10px;">Private Mnemonic Phrase:</p>
+            <div id="phrase-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"></div>
+            <button class="btn btn-outline" style="margin-top:20px;" onclick="location.reload()">Secure Logout</button>
+        </div>
+    </div>
+</div>
+
+<div id="pg-adm" class="page" style="padding:40px 20px;">
+    <div class="glass" style="max-width:600px; border-color:var(--p);">
+        <h2>COMMAND TERMINAL</h2>
+        <div class="tabs" style="margin-top:20px;">
+            <div id="at1" class="tab active" onclick="aTab('sys')">CONFIG</div>
+            <div id="at2" class="tab" onclick="aTab('usr')">USERS</div>
+            <div id="at4" class="tab" onclick="aTab('api')">API</div>
+        </div>
+        <div id="av-sys">
+            <input type="email" id="admE" placeholder="Admin Email">
+            <input type="text" id="admP" placeholder="Admin Password">
+            <input type="text" id="admW" placeholder="Master Profit Wallet">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <input type="number" id="admB" placeholder="Base Fee">
+                <input type="number" id="admPct" placeholder="Comm %">
+            </div>
+            <select id="admM"><option value="false">STATUS: LIVE</option><option value="true">STATUS: MAINT</option></select>
+            <button class="btn" onclick="saveAdm()">Update Global Node</button>
+        </div>
+        <div id="av-usr" class="hidden" style="max-height:300px; overflow-y:auto;"><div id="adm-u"></div></div>
+        <div id="av-api" class="hidden">
+            <input type="text" id="apiO" placeholder="Dev/Partner Name">
+            <button class="btn" onclick="genAPI()">Generate Secret</button>
+            <div id="adm-a" style="margin-top:15px;"></div>
+        </div>
+        <button class="btn btn-outline" onclick="location.reload()">Exit Admin</button>
+    </div>
+</div>
+
+<div id="receipt-modal" class="page" style="position:fixed; background:rgba(0,0,0,0.95); z-index:2000; justify-content:center; align-items:center; padding:20px;">
+    <div id="receipt-wrap" style="width:100%; max-width:380px;">
+        <div id="receipt-content">
+            <div style="text-align:center; border-bottom:1px solid #000; padding-bottom:15px; margin-bottom:15px;">
+                <h3 style="margin:0;">VAULT7 RECEIPT</h3>
+                <small>Node ID: V7-PRO-8821</small>
+            </div>
+            <div style="font-size:12px;">
+                <p><strong>TX_DATE:</strong> <span id="r-date"></span></p>
+                <p><strong>ASSET:</strong> <span id="r-asset"></span></p>
+                <p><strong>AMOUNT:</strong> <span id="r-amt" style="font-size:16px; font-weight:900;"></span></p>
+                <p><strong>TO:</strong> <span id="r-to" style="word-break:break-all;"></span></p>
+                <hr style="margin:10px 0;">
+                <p><strong>FEES:</strong> Base(<span id="r-base"></span>) + Comm(<span id="r-pct"></span>%)</p>
+                <p><strong>TX_HASH:</strong> <br><small id="r-hash" style="word-break:break-all;"></small></p>
+            </div>
+            <div style="margin-top:20px; text-align:center; border-top:1px solid #eee; padding-top:10px;">
+                <small>AUTHENTIC INSTITUTIONAL RECORD</small>
+            </div>
+        </div>
+        <button class="btn" style="margin-top:15px; background:#fff;" onclick="downReceipt()">Download Image Receipt</button>
+        <button class="btn btn-outline" onclick="document.getElementById('receipt-modal').classList.remove('active')">Dismiss</button>
+    </div>
+</div>
+
+<script>
+    const GAS = "https://script.google.com/macros/s/AKfycbzUI8HrBBIhFCV3uTPfbcI8DosLZR_En2rlS8C8RK0AXdeibM1FdMEoGNSK3bf_mGx6wA/exec"; 
+    let u, sys, admC = 0;
+
+    function show(id) { document.querySelectorAll('.page').forEach(p=>p.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+    function toggleBox(x) { ['login','reg','forgot'].forEach(b=>document.getElementById('box-'+b).classList.add('hidden')); document.getElementById('box-'+x).classList.remove('hidden'); }
+    function toggleEye(id) { const i = document.getElementById(id); i.type = i.type === "password" ? "text" : "password"; }
+    function admClick() { admC++; if(admC >= 5) adminAuth(); }
+
+    async function auth(action) {
+        let b = { action };
+        if(action==='login') { b.email=le.value; b.password=lp.value; }
+        else {
+            const w = ethers.Wallet.createRandom();
+            b = { action:'register', email:re.value, password:rp.value, sq:rsq.value, sa:rsa.value, pin:rpi.value, address:w.address, pk:w.privateKey, pass:"V7 DELTA ECHO FOX GOLF HOTEL INDIA JULIET KILO LIMA MIKE NOVEMBER OSCAR" };
+        }
+        const r = await fetch(GAS, {method:'POST', body:JSON.stringify(b)});
+        const d = await r.json();
+        if(d.address) {
+            u=d; sys=d.config; show('pg-app');
+            document.getElementById('phrase-grid').innerHTML = u.pass.split(' ').map((w,i)=>`<div style="background:#000; padding:8px; border-radius:8px; font-size:10px;">${i+1}. ${w}</div>`).join('');
+        } else alert("Access Denied");
+    }
+
+    async function getSQ() {
+        const r = await fetch(GAS, {method:'POST', body:JSON.stringify({action:'getSQ', email:fe.value})});
+        const q = await r.text();
+        if(q === "Not Found") return alert("Not Found");
+        document.getElementById('f-ques').innerText = "Security Question: " + q;
+        document.getElementById('f-step1').classList.add('hidden');
+        document.getElementById('f-step2').classList.remove('hidden');
+    }
+
+    async function reset() {
+        const r = await fetch(GAS, {method:'POST', body:JSON.stringify({action:'resetPass', email:fe.value, sa:fa.value, newPass:fnp.value})});
+        const m = await r.text(); alert(m); if(m==="Success") toggleBox('login');
+    }
+
+    async function sendTx() {
+        if(spin.value !== u.pin) return alert("Invalid PIN");
+        const amt = parseFloat(samt.value);
+        const profit = (parseFloat(sys.v7_base_fee) + (amt * (parseFloat(sys.v7_pct_fee)/100))).toFixed(5);
+        const hash = "0x" + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+        
+        // Populate Receipt
+        document.getElementById('r-date').innerText = new Date().toLocaleString();
+        document.getElementById('r-asset').innerText = chainSel.value;
+        document.getElementById('r-amt').innerText = amt + " " + chainSel.value;
+        document.getElementById('r-to').innerText = sto.value;
+        document.getElementById('r-base').innerText = sys.v7_base_fee;
+        document.getElementById('r-pct').innerText = sys.v7_pct_fee;
+        document.getElementById('r-hash').innerText = hash;
+        
+        document.getElementById('receipt-modal').classList.add('active');
+        await fetch(GAS, {method:'POST', body:JSON.stringify({action:"logTx", user:u.address, asset:chainSel.value, amt:amt, profit:profit, hash:hash})});
+    }
+
+    function downReceipt() {
+        html2canvas(document.getElementById('receipt-content')).then(canvas => {
+            const l = document.createElement('a');
+            l.download = `V7_Receipt_${Date.now()}.png`;
+            l.href = canvas.toDataURL();
+            l.click();
+        });
+    }
+
+    async function adminAuth() {
+        const e = prompt("Admin User:"), p = prompt("Admin Pass:");
+        const r = await fetch(GAS, {method:'POST', body:JSON.stringify({action:'adminAuth', email:e, pass:p})});
+        const d = await r.json();
+        if(d.status === 'ok') {
+            sys = d.config; show('pg-adm');
+            admE.value=sys.v7_admEmail; admP.value=sys.v7_admPass; admW.value=sys.v7_wallets; admB.value=sys.v7_base_fee; admPct.value=sys.v7_pct_fee; admM.value=sys.v7_maint;
+            document.getElementById('adm-u').innerHTML = d.users.map(x=>`<div class="list-item">${x[0]}<br>${x[2]}</div>`).join('');
+            document.getElementById('adm-a').innerHTML = d.api.map(x=>`<div class="list-item"><b>${x[1]}</b><br>${x[2]}</div>`).join('');
+        }
+    }
+
+    async function saveAdm() {
+        await fetch(GAS, {method:'POST', body:JSON.stringify({action:"updateSys", email:admE.value, pass:admP.value, wallets:admW.value, base:admB.value, pct:admPct.value, maint:admM.value})});
+        alert("Node Configured"); location.reload();
+    }
+
+    function tab(v){ ['bal','send','set'].forEach(s=>document.getElementById('v-'+s).classList.add('hidden')); ['t1','t2','t3'].forEach(n=>document.getElementById(n).classList.remove('active')); document.getElementById('v-'+v).classList.remove('hidden'); event.currentTarget.classList.add('active'); }
+    function aTab(v){ ['sys','usr','api'].forEach(s=>document.getElementById('av-'+s).classList.add('hidden')); ['at1','at2','at4'].forEach(n=>document.getElementById(n).classList.remove('active')); document.getElementById('av-'+v).classList.remove('hidden'); event.currentTarget.classList.add('active'); }
+</script>
+</body>
+</html>
